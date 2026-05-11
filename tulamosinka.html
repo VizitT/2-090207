@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+
+<html lang="ru">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Погода · Тула</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Raleway:wght@300;400;600&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#05080f;--glass:rgba(255,255,255,0.05);--border:rgba(255,255,255,0.10);
+  --blue:#4fc3f7;--gold:#ffd54f;--white:#e8f4ff;--dim:#5a7a9a;
+}
+body{
+  font-family:'Raleway',sans-serif;background:var(--bg);color:var(--white);
+  min-height:100vh;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;overflow-x:hidden;
+}
+.bg{position:fixed;inset:0;z-index:0;
+  background:radial-gradient(ellipse at 20% 30%,#0a1628 0%,#05080f 60%),
+             radial-gradient(ellipse at 80% 70%,#0d1e35 0%,transparent 60%)}
+.stars-layer{position:fixed;inset:0;z-index:0;overflow:hidden}
+.star{position:absolute;border-radius:50%;background:#fff;animation:tw var(--d,3s) infinite alternate}
+@keyframes tw{from{opacity:.1;transform:scale(1)}to{opacity:.85;transform:scale(1.6)}}
+
+.wrap{position:relative;z-index:1;width:100%;max-width:520px;padding:28px 20px 44px;display:flex;flex-direction:column;gap:18px}
+
+.header{text-align:center;margin-bottom:2px}
+.city-title{
+font-family:‘Bebas Neue’,sans-serif;font-size:clamp(3.5rem,12vw,5.5rem);
+letter-spacing:.08em;line-height:1;color:var(–white);
+text-shadow:0 0 60px rgba(79,195,247,.35)
+}
+.city-sub{font-size:.65rem;font-weight:300;color:var(–dim);letter-spacing:.3em;text-transform:uppercase;margin-top:5px}
+
+.main-card{
+background:var(–glass);border:1px solid var(–border);border-radius:24px;
+padding:28px 26px;backdrop-filter:blur(20px);
+display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;
+position:relative;overflow:hidden;
+opacity:0;transform:translateY(20px);transition:opacity .5s,transform .5s
+}
+.main-card.show{opacity:1;transform:none}
+.main-card::after{content:’’;position:absolute;top:0;left:0;right:0;height:1px;
+background:linear-gradient(90deg,transparent,rgba(79,195,247,.5),transparent)}
+.big-icon{font-size:clamp(3rem,10vw,4.5rem);line-height:1;display:block;text-align:right}
+.big-temp{font-family:‘Bebas Neue’,sans-serif;font-size:clamp(4rem,13vw,6.5rem);line-height:.9;color:var(–white);text-align:right}
+.big-temp sup{font-size:.35em;vertical-align:top;margin-top:.25em;color:var(–blue)}
+.wdesc{font-size:.88rem;color:var(–blue);text-transform:capitalize;margin-top:6px}
+.wfeels{font-size:.73rem;color:var(–dim);margin-top:3px}
+.wminmax{font-size:.7rem;color:var(–dim);margin-top:8px}
+.wminmax span{color:var(–white)}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.card{
+background:var(–glass);border:1px solid var(–border);border-radius:16px;
+padding:16px 18px 13px;backdrop-filter:blur(12px);
+transition:border-color .3s,transform .3s;
+opacity:0;transform:translateY(14px)
+}
+.card.show{opacity:1;transform:none}
+.card:hover{border-color:rgba(79,195,247,.3);transform:translateY(-3px)!important}
+.card-lbl{font-size:.57rem;color:var(–dim);text-transform:uppercase;letter-spacing:.14em;margin-bottom:7px}
+.card-val{font-family:‘Bebas Neue’,sans-serif;font-size:1.75rem;color:var(–white);line-height:1}
+.card-unit{font-size:.68rem;font-weight:300;color:var(–dim);margin-left:3px}
+.bbar{height:3px;background:rgba(255,255,255,.07);border-radius:2px;margin-top:10px;overflow:hidden}
+.bbar-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(–blue),#80deea);width:0%;transition:width 1.2s cubic-bezier(.4,0,.2,1)}
+
+.sun-row{
+display:flex;align-items:center;gap:14px;background:var(–glass);
+border:1px solid var(–border);border-radius:16px;padding:15px 20px;backdrop-filter:blur(12px);
+opacity:0;transform:translateY(14px);transition:opacity .5s,transform .5s
+}
+.sun-row.show{opacity:1;transform:none}
+.sun-col{display:flex;flex-direction:column;gap:3px}
+.sun-lbl{font-size:.57rem;color:var(–dim);text-transform:uppercase;letter-spacing:.12em}
+.sun-val{font-family:‘Bebas Neue’,sans-serif;font-size:1.35rem;color:var(–gold)}
+.sun-track{flex:1;height:4px;background:rgba(255,255,255,.07);border-radius:2px;position:relative}
+.sun-dot{width:10px;height:10px;background:var(–gold);border-radius:50%;position:absolute;top:50%;transform:translateY(-50%);box-shadow:0 0 10px var(–gold);transition:left 1.4s cubic-bezier(.4,0,.2,1)}
+
+.fc-wrap{opacity:0;transform:translateY(14px);transition:opacity .5s,transform .5s}
+.fc-wrap.show{opacity:1;transform:none}
+.forecast{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.fc{background:var(–glass);border:1px solid var(–border);border-radius:14px;padding:11px 6px;text-align:center;backdrop-filter:blur(12px);transition:border-color .3s,transform .3s}
+.fc:hover{border-color:rgba(79,195,247,.3);transform:scale(1.05)}
+.fc-day{font-size:.54rem;color:var(–dim);text-transform:uppercase;letter-spacing:.08em}
+.fc-ico{font-size:1.5rem;display:block;margin:6px 0}
+.fc-hi{font-family:‘Bebas Neue’,sans-serif;font-size:.95rem;color:var(–white)}
+.fc-lo{font-size:.68rem;color:var(–dim)}
+
+.footer-row{display:flex;justify-content:space-between;align-items:center;font-size:.6rem;color:var(–dim);padding-top:8px;border-top:1px solid var(–border)}
+.author{color:rgba(79,195,247,.65);font-weight:600;letter-spacing:.04em}
+
+/* часы */
+.clock-bar{
+display:flex;justify-content:center;gap:20px;
+background:var(–glass);border:1px solid var(–border);
+border-radius:14px;padding:12px 20px;backdrop-filter:blur(12px);
+font-family:‘Bebas Neue’,sans-serif;
+}
+.clock-time{font-size:2rem;color:var(–white);letter-spacing:.1em}
+.clock-date{font-size:.8rem;color:var(–dim);align-self:center;letter-spacing:.06em}
+</style>
+
+</head>
+<body>
+<div class="bg"></div>
+<div class="stars-layer" id="stars"></div>
+
+<div class="wrap">
+  <div class="header">
+    <div class="city-title">ТУЛА</div>
+    <div class="city-sub">Тульская область · Россия · 54°N 37°E</div>
+  </div>
+
+  <!-- часы -->
+
+  <div class="clock-bar">
+    <div class="clock-time" id="clockTime">00:00:00</div>
+    <div class="clock-date" id="clockDate"></div>
+  </div>
+
+  <!-- главная карточка -->
+
+  <div class="main-card" id="mainCard">
+    <div>
+      <div class="wdesc" id="wDesc"></div>
+      <div class="wfeels" id="wFeels"></div>
+      <div class="wminmax" id="wMM"></div>
+    </div>
+    <div style="text-align:right">
+      <span class="big-icon" id="wIcon"></span>
+      <div class="big-temp"><span id="wTemp"></span><sup>°C</sup></div>
+    </div>
+  </div>
+
+  <!-- метрики -->
+
+  <div class="grid" id="metricsGrid"></div>
+
+  <!-- солнце -->
+
+  <div class="sun-row" id="sunRow">
+    <div class="sun-col">
+      <span class="sun-lbl">🌅 Восход</span>
+      <span class="sun-val" id="sunR">—</span>
+    </div>
+    <div class="sun-track"><div class="sun-dot" id="sunDot" style="left:0%"></div></div>
+    <div class="sun-col" style="text-align:right">
+      <span class="sun-lbl">🌇 Закат</span>
+      <span class="sun-val" id="sunS">—</span>
+    </div>
+  </div>
+
+  <!-- прогноз -->
+
+  <div class="fc-wrap" id="fcWrap">
+    <div class="forecast" id="forecast"></div>
+  </div>
+
+  <!-- футер -->
+
+  <div class="footer-row">
+    <span class="author">Разработал Игорь Сиволапов</span>
+    <span id="updTime" style="color:rgba(79,195,247,.4)"></span>
+  </div>
+</div>
+
+<script>
+// ── звёзды ───────────────────────────────────────────────────────────────────
+;(()=>{
+  const c = document.getElementById('stars')
+  for(let i = 0; i < 130; i++){
+    const s = document.createElement('div')
+    s.className = 'star'
+    const sz = Math.random() * 2 + .4
+    s.style.cssText = `width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;--d:${2+Math.random()*5}s;animation-delay:${Math.random()*6}s`
+    c.appendChild(s)
+  }
+})()
+
+// ── живые часы ───────────────────────────────────────────────────────────────
+const MONTHS_RU = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря']
+const DAYS_RU   = ['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота']
+const DAYS_SH   = ['ВС','ПН','ВТ','СР','ЧТ','ПТ','СБ']
+
+function tickClock(){
+  const now = new Date()
+  const hh = String(now.getHours()).padStart(2,'0')
+  const mm = String(now.getMinutes()).padStart(2,'0')
+  const ss = String(now.getSeconds()).padStart(2,'0')
+  document.getElementById('clockTime').textContent = `${hh}:${mm}:${ss}`
+  document.getElementById('clockDate').textContent =
+    `${DAYS_RU[now.getDay()]}, ${now.getDate()} ${MONTHS_RU[now.getMonth()]} ${now.getFullYear()}`
+}
+tickClock()
+setInterval(tickClock, 1000)
+
+// ── климатические нормы Тулы по месяцам ─────────────────────────────────────
+// [ср.мин, ср.макс, влажность%, давление гПа, ветер м/с, облачность%]
+const CLIMATE = [
+  [-10, -4, 83, 1012, 4.2, 80],  // янв
+  [-10, -3, 80, 1013, 4.0, 76],  // фев
+  [ -4,  4, 74, 1011, 4.5, 68],  // мар
+  [  3, 13, 66, 1010, 4.3, 58],  // апр
+  [  9, 20, 62, 1011, 3.8, 52],  // май
+  [ 13, 24, 66, 1010, 3.5, 50],  // июн
+  [ 15, 26, 68, 1009, 3.2, 48],  // июл
+  [ 14, 25, 70, 1010, 3.0, 52],  // авг
+  [  8, 17, 76, 1012, 3.6, 62],  // сен
+  [  3, 10, 82, 1014, 4.0, 74],  // окт
+  [ -2,  3, 86, 1013, 4.2, 82],  // ноя
+  [ -7, -2, 85, 1012, 4.0, 82],  // дек
+]
+
+const CONDITIONS = [
+  // зима (0,1,11)
+  { months:[0,1,11], list:[
+    {desc:'ясно',         icon:'❄️',  cloudMax:15},
+    {desc:'малооблачно',  icon:'🌥️', cloudMax:40},
+    {desc:'переменная облачность', icon:'☁️', cloudMax:70},
+    {desc:'пасмурно',     icon:'☁️',  cloudMax:100},
+    {desc:'снег',         icon:'🌨️', cloudMax:90},
+    {desc:'метель',       icon:'🌨️', cloudMax:95},
+  ]},
+  // весна (2,3,4)
+  { months:[2,3,4], list:[
+    {desc:'ясно',         icon:'☀️',  cloudMax:10},
+    {desc:'малооблачно',  icon:'⛅',  cloudMax:35},
+    {desc:'переменная облачность', icon:'⛅', cloudMax:65},
+    {desc:'пасмурно',     icon:'☁️',  cloudMax:95},
+    {desc:'небольшой дождь', icon:'🌦️', cloudMax:85},
+    {desc:'дождь',        icon:'🌧️', cloudMax:90},
+  ]},
+  // лето (5,6,7)
+  { months:[5,6,7], list:[
+    {desc:'ясно',         icon:'☀️',  cloudMax:5},
+    {desc:'малооблачно',  icon:'🌤️', cloudMax:30},
+    {desc:'переменная облачность', icon:'⛅', cloudMax:60},
+    {desc:'пасмурно',     icon:'☁️',  cloudMax:90},
+    {desc:'небольшой дождь', icon:'🌦️', cloudMax:80},
+    {desc:'гроза',        icon:'⛈️', cloudMax:95},
+  ]},
+  // осень (8,9,10)
+  { months:[8,9,10], list:[
+    {desc:'ясно',         icon:'🌤️', cloudMax:20},
+    {desc:'малооблачно',  icon:'⛅',  cloudMax:45},
+    {desc:'переменная облачность', icon:'⛅', cloudMax:70},
+    {desc:'пасмурно',     icon:'☁️',  cloudMax:100},
+    {desc:'дождь',        icon:'🌧️', cloudMax:90},
+    {desc:'туман',        icon:'🌫️', cloudMax:95},
+  ]},
+]
+
+function rnd(min, max){ return min + Math.random() * (max - min) }
+function rndInt(min, max){ return Math.round(rnd(min, max)) }
+
+function generateWeather(){
+  const now   = new Date()
+  const month = now.getMonth()  // 0-11
+  const hour  = now.getHours()
+
+  const [cMin, cMax, cHum, cPres, cWind, cCloud] = CLIMATE[month]
+
+  // текущая температура — синусоида: минимум в 4 утра, максимум в 14 дня
+  const tempRange = cMax - cMin
+  const phase = (hour - 4) / 24 * 2 * Math.PI
+  const tempBase = cMin + tempRange * (0.5 + 0.5 * Math.sin(phase - Math.PI/2))
+  const temp = parseFloat((tempBase + rnd(-1.5, 1.5)).toFixed(1))
+
+  // небольшие вариации остальных параметров
+  const humidity  = rndInt(Math.max(20, cHum - 12), Math.min(99, cHum + 12))
+  const pressure  = rndInt(cPres - 8, cPres + 8)
+  const windSpeed = parseFloat((Math.max(0.5, cWind + rnd(-1.5, 2))).toFixed(1))
+  const windDeg   = rndInt(0, 359)
+  const clouds    = rndInt(Math.max(0, cCloud - 20), Math.min(100, cCloud + 20))
+  const visibility= rndInt(5, 20)
+
+  // ощущается как: упрощённая формула с учётом ветра
+  let feelsLike = temp
+  if(temp < 10) feelsLike = temp - windSpeed * 0.5
+  if(temp > 20) feelsLike = temp + humidity * 0.05
+  feelsLike = parseFloat(feelsLike.toFixed(1))
+
+  // суточный диапазон
+  const tempMax = parseFloat((cMin + tempRange * 0.9 + rnd(-1, 1)).toFixed(1))
+  const tempMin = parseFloat((cMin + rnd(-1, 1)).toFixed(1))
+
+  // условие по месяцу
+  const season = CONDITIONS.find(s => s.months.includes(month)) || CONDITIONS[1]
+  // выбрать условие по облачности
+  const suitable = season.list.filter(c => clouds <= c.cloudMax)
+  const cond = suitable.length ? suitable[suitable.length - 1] : season.list[season.list.length - 1]
+
+  // восход / закат Тула (приблизительно по месяцам)
+  const SUNDATA = [
+    [9,0, 16,30], [8,20, 17,20], [7,10, 18,10],
+    [5,50, 19,0],  [4,50, 20,0],  [4,10, 21,0],
+    [4,20, 20,50], [5,10, 20,0],  [6,10, 18,50],
+    [7,0,  17,40], [7,50, 16,30], [8,50, 16,0],
+  ]
+  const [rH,rM,sH,sM] = SUNDATA[month]
+  const sunriseStr = `${String(rH).padStart(2,'0')}:${String(rM).padStart(2,'0')}`
+  const sunsetStr  = `${String(sH).padStart(2,'0')}:${String(sM).padStart(2,'0')}`
+  const sunriseDec = rH + rM/60
+  const sunsetDec  = sH + sM/60
+
+  // прогноз 5 дней
+  const forecast = []
+  for(let i = 1; i <= 5; i++){
+    const d = new Date(now)
+    d.setDate(d.getDate() + i)
+    const m = d.getMonth()
+    const [fMin, fMax,,,,fCloud] = CLIMATE[m]
+    const fRange = fMax - fMin
+    const fSeason = CONDITIONS.find(s => s.months.includes(m)) || CONDITIONS[1]
+    const fClouds = rndInt(Math.max(0, fCloud-20), Math.min(100, fCloud+20))
+    const fSuitable = fSeason.list.filter(c => fClouds <= c.cloudMax)
+    const fCond = fSuitable.length ? fSuitable[fSuitable.length-1] : fSeason.list[fSeason.list.length-1]
+    const yyyy = d.getFullYear()
+    const mm2  = String(d.getMonth()+1).padStart(2,'0')
+    const dd   = String(d.getDate()).padStart(2,'0')
+    forecast.push({
+      date: `${yyyy}-${mm2}-${dd}`,
+      temp_max: parseFloat((fMin + fRange * 0.9 + rnd(-2, 2)).toFixed(1)),
+      temp_min: parseFloat((fMin + rnd(-2, 2)).toFixed(1)),
+      icon: fCond.icon,
+      desc: fCond.desc
+    })
+  }
+
+  return {
+    current:{
+      temp, feels_like: feelsLike, temp_min: tempMin, temp_max: tempMax,
+      pressure, humidity, wind_speed: windSpeed, wind_deg: windDeg,
+      clouds, visibility, description: cond.desc, icon: cond.icon,
+      sunrise: sunriseStr, sunset: sunsetStr,
+      sunriseDec, sunsetDec
+    },
+    forecast
+  }
+}
+
+// ── утилиты рендера ──────────────────────────────────────────────────────────
+function windDir(d){
+  return ['С','ССВ','СВ','ВСВ','В','ВЮВ','ЮВ','ЮЮВ','Ю','ЮЮЗ','ЮЗ','ЗЮЗ','З','ЗСЗ','СЗ','ССЗ'][Math.round((d||0)/22.5)%16]
+}
+
+function metricCard(icon, label, val, unit, pct){
+  const id = 'b' + Math.random().toString(36).slice(2,8)
+  const bar = pct !== null
+    ? `<div class="bbar"><div class="bbar-fill" id="${id}"></div></div>` : ''
+  setTimeout(() => {
+    const el = document.getElementById(id)
+    if(el) el.style.width = Math.min(100, Math.max(0, pct)) + '%'
+  }, 600)
+  return `<div class="card" id="card-${id}">
+    <div class="card-lbl">${icon} ${label}</div>
+    <div class="card-val">${val}<span class="card-unit">${unit}</span></div>
+    ${bar}
+  </div>`
+}
+
+// ── главный рендер ───────────────────────────────────────────────────────────
+function render(){
+  const { current: c, forecast: fc } = generateWeather()
+
+  document.getElementById('wIcon').textContent  = c.icon
+  document.getElementById('wTemp').textContent  = Math.round(c.temp)
+  document.getElementById('wDesc').textContent  = c.description
+  document.getElementById('wFeels').textContent = `ощущается как ${Math.round(c.feels_like)}°C`
+  document.getElementById('wMM').innerHTML =
+    `макс <span>${Math.round(c.temp_max)}°</span> &nbsp; мин <span>${Math.round(c.temp_min)}°</span>`
+
+  const dew = Math.round(c.temp - (100 - c.humidity) / 5)
+  document.getElementById('metricsGrid').innerHTML = [
+    metricCard('💧', 'Влажность',    c.humidity,                                   '%',   c.humidity),
+    metricCard('🌬️', 'Ветер',       `${c.wind_speed} (${windDir(c.wind_deg)})`,   'м/с', null),
+    metricCard('📊', 'Давление',     c.pressure,                                   'гПа', Math.min(100,(c.pressure-950)/1.0)),
+    metricCard('👁️', 'Видимость',   c.visibility,                                 'км',  c.visibility * 5),
+    metricCard('☁️', 'Облачность',   c.clouds,                                     '%',   c.clouds),
+    metricCard('🌡️', 'Точка росы',  dew,                                          '°C',  null),
+  ].join('')
+
+  document.getElementById('sunR').textContent = c.sunrise
+  document.getElementById('sunS').textContent = c.sunset
+
+  const nowH = new Date().getHours() + new Date().getMinutes() / 60
+  const pct  = Math.max(0, Math.min(100, (nowH - c.sunriseDec) / (c.sunsetDec - c.sunriseDec) * 100))
+  setTimeout(() => {
+    document.getElementById('sunDot').style.left = `calc(${pct}% - 5px)`
+  }, 800)
+
+  // прогноз
+  document.getElementById('forecast').innerHTML = fc.map(d => {
+    const dt = new Date(d.date + 'T12:00:00')
+    return `<div class="fc">
+      <div class="fc-day">${DAYS_SH[dt.getDay()]} ${dt.getDate()}</div>
+      <span class="fc-ico">${d.icon}</span>
+      <div class="fc-hi">${Math.round(d.temp_max)}°</div>
+      <div class="fc-lo">${Math.round(d.temp_min)}°</div>
+    </div>`
+  }).join('')
+
+  document.getElementById('updTime').textContent =
+    'Обновлено ' + new Date().toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'})
+
+  // анимации появления
+  setTimeout(() => document.getElementById('mainCard').classList.add('show'), 100)
+  document.querySelectorAll('.card').forEach((el, i) => {
+    setTimeout(() => el.classList.add('show'), 200 + i * 60)
+  })
+  setTimeout(() => document.getElementById('sunRow').classList.add('show'), 600)
+  setTimeout(() => document.getElementById('fcWrap').classList.add('show'), 750)
+}
+
+render()
+// обновление каждые 10 минут
+setInterval(render, 10 * 60 * 1000)
+</script>
+
+</body>
+</html>
